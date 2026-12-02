@@ -44,6 +44,13 @@ const SECRET_MESSAGE_FORMAT_VERSION = 2;
 // The verifier is sent to the server, so its salt differs from the key's: the same password and workspace must never
 // give the server the message key.
 const SECRET_MESSAGE_VERIFIER_SALT_PREFIX = 'secret-message-verifier:';
+// Without a password, messages are encrypted with this public constant and saved under the server's default workspace
+// with no password verifier and no owner signature, whatever the settings say (the server adds a counter to their
+// public phrases): anyone with the extension can read them.
+const SECRET_MESSAGE_NO_PASSWORD = 'NO_PASSWORD';
+const SECRET_MESSAGE_DEFAULT_WORKSPACE = 'SECRET_MESSAGE';
+// The counter the server appends to public phrases of messages saved without a password.
+const SECRET_MESSAGE_NO_PASSWORD_SUFFIX = /\[secret message \d+]$/;
 
 // Values derived from the last password and workspace. Each takes a noticeable moment (600,000 iterations), and auto
 // decoding needs them for every lookup; other credentials replace them.
@@ -249,11 +256,27 @@ function validateSecretMessageIdentifiers(workspaceId, ownerSignature) {
 }
 
 /**
+ * What a message is encrypted with and saved under: the key password, the verifier and the identifiers sent to the
+ * server. An empty password means none (SECRET_MESSAGE_NO_PASSWORD).
+ */
+async function secretMessageApiCredentials(pwd, workspaceId, ownerSignature) {
+    if (typeof pwd !== 'string' || pwd.length === 0) {
+        return {keyPassword: SECRET_MESSAGE_NO_PASSWORD, passwordHash: null,
+            workspaceId: SECRET_MESSAGE_DEFAULT_WORKSPACE, ownerSignature: null};
+    }
+    if (typeof workspaceId !== 'string' || workspaceId.length === 0) {
+        throw new TypeError('Workspace ID must be a nonempty string');
+    }
+    return {keyPassword: pwd, passwordHash: await secretMessagePasswordVerifier(pwd, workspaceId), workspaceId,
+        ownerSignature};
+}
+
+/**
  * Encrypt text and save it through the secret-message REST API.
  * Uses PushcaClient.clusterBaseUrl; the server receives encrypted bytes and the
  * Base64 password verifier (secretMessagePasswordVerifier), never the plaintext message or password.
  * @param {string} input
- * @param {string} pwd
+ * @param {string} pwd Empty or null for a message without password.
  * @param {string} workspaceId
  * @param {string|null} [ownerSignature=null]
  * @param {{topic?: string, style?: string, history?: string[], prohibitedMessages?: string[], locale?: string|null}|null} [publicConversationDetails=null]
@@ -263,11 +286,11 @@ function validateSecretMessageIdentifiers(workspaceId, ownerSignature) {
 async function textToSecreteMessagePublicPhrase(input, pwd, workspaceId, ownerSignature = null, publicConversationDetails = null) {
     validateSecretMessageIdentifiers(workspaceId, ownerSignature);
     let context = publicConversationDetails === null ? null : normalizePublicConversationDetails(publicConversationDetails);
-    const messageBytes = await textIntoSecretMessageBytes(input, pwd, workspaceId);
+    const credentials = await secretMessageApiCredentials(pwd, workspaceId, ownerSignature);
+    const messageBytes = await textIntoSecretMessageBytes(input, credentials.keyPassword, credentials.workspaceId);
     if (messageBytes.byteLength > 32 * 1024) {
         throw new Error('Encrypted secret message exceeds the 32 KiB API limit');
     }
-    const passwordHash = await secretMessagePasswordVerifier(pwd, workspaceId);
     const url = PushcaClient.clusterBaseUrl.replace(/\/$/, '') + '/pushca/secret-message/save';
     const message = byteArrayToBase64(messageBytes);
     let response;
@@ -278,7 +301,8 @@ async function textToSecreteMessagePublicPhrase(input, pwd, workspaceId, ownerSi
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                message, workspaceId, passwordHash, ownerSignature,
+                message, workspaceId: credentials.workspaceId, passwordHash: credentials.passwordHash,
+                ownerSignature: credentials.ownerSignature,
                 ...(context === null ? {} : {publicConversationDetails: context})
             })
         });
@@ -315,9 +339,10 @@ async function textToSecreteMessagePublicPhrase(input, pwd, workspaceId, ownerSi
 
 /**
  * Fetch encrypted message bytes by public phrase, then decrypt and unzip them.
- * Uses the same credentials, owner signature, and API base URL as the save helper.
+ * Uses the same credentials, owner signature, and API base URL as the save helper. A phrase ending with
+ * "[secret message <N>]" is always looked up without a password, whatever the credentials are.
  * @param {string} publicPhrase
- * @param {string} pwd
+ * @param {string} pwd Empty or null for a message without password.
  * @param {string} workspaceId
  * @param {string|null} [ownerSignature=null]
  * @returns {Promise<string>} Original secret message text.
@@ -330,15 +355,13 @@ async function secreteMessagePublicPhraseToText(publicPhrase, pwd, workspaceId, 
         throw new Error('Public phrase must be at most 5000 characters');
     }
     validateSecretMessageIdentifiers(workspaceId, ownerSignature);
-    if (typeof pwd !== 'string' || pwd.length === 0 ||
-        typeof workspaceId !== 'string' || workspaceId.length === 0) {
-        throw new TypeError('Password and workspace ID must be nonempty strings');
-    }
-    const passwordHash = await secretMessagePasswordVerifier(pwd, workspaceId);
+    const withoutPassword = SECRET_MESSAGE_NO_PASSWORD_SUFFIX.test(publicPhrase.trimEnd());
+    const credentials = await secretMessageApiCredentials(withoutPassword ? null : pwd, workspaceId, ownerSignature);
     const response = await fetch(PushcaClient.clusterBaseUrl.replace(/\/$/, '') + '/pushca/secret-message/fetch', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({workspaceId, passwordHash, ownerSignature, publicPhrase})
+        body: JSON.stringify({workspaceId: credentials.workspaceId, passwordHash: credentials.passwordHash,
+            ownerSignature: credentials.ownerSignature, publicPhrase})
     });
     if (!response.ok) {
         throw new Error(`Failed to fetch secret message (HTTP ${response.status})`);
@@ -348,5 +371,5 @@ async function secreteMessagePublicPhraseToText(publicPhrase, pwd, workspaceId, 
         throw new Error('Secret message not found or API returned invalid message bytes');
     }
     const messageBytes = base64ToArrayBuffer(result.message);
-    return secretMessageBytesToText(messageBytes, pwd, workspaceId);
+    return secretMessageBytesToText(messageBytes, credentials.keyPassword, credentials.workspaceId);
 }

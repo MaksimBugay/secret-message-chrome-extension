@@ -88,6 +88,7 @@
         <a class="sub" href="#convert">Convert into secret message</a>
         <a class="sub" href="#decode">Auto decoding</a>
         <a class="sub" href="#encryption">Encryption settings</a>
+        <a class="sub" href="#public">Public mode (no password)</a>
         <a class="sub" href="#conversation">Conversation details</a>
         <a class="sub" href="#save">Save, export, import</a>
         <a class="sub" href="#share">Sharing settings safely</a>
@@ -106,7 +107,8 @@
                 LinkedIn posts, Telegram or WhatsApp chats, or any other web page. You write a private message, and the extension
                 turns it into an <b>ordinary-looking public phrase</b> that fits the conversation, for example a
                 friendly reply to the post you are commenting on. Everybody sees just that phrase. Only people who know
-                your <b>workspace and password</b> see the private message behind it.</p>
+                your <b>workspace and password</b> see the private message behind it. Without a password, in
+                <a href="#public">public mode</a>, anyone who has the extension can see it.</p>
             <div class="card">
                 <div>Everybody sees: <i>Beautiful shot! Saturday works for me — I'll bring the thermos ☕</i></div>
                 <div>Your friend sees: <i>Beautiful shot! Saturday works for me — I'll bring the thermos ☕</i>
@@ -140,7 +142,9 @@
                     a workspace and enter a password: they are saved automatically. Share both with your friend privately:
                     the easiest way is an <a href="#invite">invite link</a> (right-click → <i>Invite a friend (copy join
                     link)</i>), sent through a private channel; or export the settings and send the file with <a href="https://secure.fileshare.ovh/file-transfer-embedded.html">Secure FileShare file transfer</a> (see <a href="#share">Sharing settings
-                    safely</a>), or tell them in person. Your friend enters or imports the same values.</li>
+                    safely</a>), or tell them in person. Your friend enters or imports the same values. Or skip the
+                    password and use <a href="#public">public mode</a>: nothing to agree on, but anyone with the extension
+                    can read your messages.</li>
                 <li><strong>Write your private message in a comment box</strong>Click into a comment, reply or chat
                     box and type the private message.</li>
                 <li><strong>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></strong>Or right-click the box and
@@ -172,7 +176,8 @@
                     <code>LinkedIn post</code>, otherwise <code>Web chat</code>), and <b>text you selected</b> on the page
                     is added to the message history, so the phrase fits that conversation. Private messages shown by
                     auto decoding are left out of the selection.</li>
-                <li>Without a password the widget opens on <i>Settings → Encryption</i>.</li>
+                <li>On the supported sites, a warning in the top right corner of the page reminds you while no password
+                    is saved for the site: your messages are in <a href="#public">public mode</a>.</li>
                 <li>Auto decoding pauses while the widget is shown (expanded or collapsed), so it does not change text
                     you are working with.</li>
             </ul>
@@ -200,8 +205,7 @@
                     it. If you changed the text meanwhile, or the site does not accept the replacement, the phrase is
                     copied to the clipboard instead.</li>
             </ol>
-            <p>Without a workspace or password, the widget opens on <i>Settings → Encryption</i> and tells you which one
-                is missing.</p>
+            <p>With a password but no workspace, the widget opens on <i>Settings → Encryption</i> and asks for one.</p>
 
             <h3 id="decode">Auto decoding</h3>
             <p>On Facebook, Messenger, VK, LinkedIn, Telegram Web and WhatsApp Web, the extension can show the private messages of
@@ -211,7 +215,8 @@
                 on.</p>
             <ul>
                 <li>Hold the mouse pointer over a message or comment for a moment: if it is a secret message for your
-                    workspace and password, the private message appears right after it, after a magic-eye icon. The
+                    workspace and password, or a <a href="#public">public mode</a> phrase ending with
+                    <code>[secret message 42]</code>, the private message appears right after it, after a magic-eye icon. The
                     phrase itself stays untouched.</li>
                 <li>It uses the obfuscation settings <b>saved</b> for the site. Once the widget was opened on the page,
                     it uses the widget's fields instead, including unsaved changes.</li>
@@ -232,12 +237,37 @@
                 <dd>Encrypts your messages. Choose a strong one and share it only privately (see
                     <a href="#share">Sharing settings safely</a>). The eye button shows or
                     hides it. Without the password nobody, including the server, can read your messages, and they cannot
-                    be recovered if it is lost.</dd>
+                    be recovered if it is lost. The password is optional: without one the extension works in
+                    <a href="#public">public mode</a>, and <b>anyone with the extension can read your messages</b>.</dd>
                 <dt>Owner signature (optional)</dt>
                 <dd>An extra shared value, up to 200 characters. If the sender uses one, readers need exactly the same
                     value to decode. The fingerprint button fills in a value computed from this browser; to share
                     messages with others, give them that value too.</dd>
             </dl>
+
+            <h3 id="public">Public mode (no password)</h3>
+            <p>Leave the password empty and Secret Message works in <b>public mode</b>: the private message still hides
+                behind an ordinary public phrase, but <b>anyone who has the extension can read it</b>, whatever workspace,
+                password or owner signature they use. Use it for fun, riddles or messages you would not mind strangers
+                reading, never for anything really private.</p>
+            <ul>
+                <li><b>Turning it on:</b> clear the password in <i>Settings → Encryption</i>. Encoding then needs no
+                    settings at all: the workspace and owner signature are not used.</li>
+                <li><b>Recognizing it:</b> the server adds a number to every public mode phrase, like
+                    <code>[secret message 42]</code>. Post the phrase with that ending: without it the message is not
+                    found.</li>
+                <li><b>Reading it:</b> once auto decoding is on, everybody's extension reads phrases with that ending,
+                    with no settings saved at all, and also with a password of their own set.</li>
+                <li><b>The warning:</b> on Facebook, Messenger, VK, Telegram Web, LinkedIn and WhatsApp Web, a
+                    half-transparent warning stays in the top right corner of the page while no password is saved for
+                    the site. Click it to close it and open <i>Settings → Encryption</i> with the password field ready,
+                    or close it with <b>×</b>; either way it stays closed until the page is reloaded.</li>
+                <li><b>Leaving it:</b> enter a password (the key button generates a strong one) and share it with your
+                    friends privately; from then on your messages are private. Messages already sent in public mode stay
+                    readable for everyone until they expire.</li>
+            </ul>
+            <div class="warn">In public mode the message is encrypted with a key everybody knows: the server and anyone
+                with the extension can read it.</div>
 
             <h3 id="conversation">Conversation details</h3>
             <p><i>Settings → Conversation details</i> shape how the public phrase reads.</p>
@@ -311,8 +341,8 @@
             <p>The link holds the workspace, password, owner signature, topic, style and language; the message history
                 is left out. The settings are in the part of the link after <code>#</code>, which browsers never send to
                 any server, the join page included: it reads them in your friend's browser. Still, <b>anyone with the
-                link can read your messages</b>, so treat it like the password itself. Without a workspace or password
-                the menu item opens <i>Settings → Encryption</i> instead.</p>
+                link can read your messages</b>, so treat it like the password itself. Without a workspace the menu
+                item opens <i>Settings → Encryption</i> instead.</p>
         </section>
 
         <section id="sites">
@@ -349,13 +379,16 @@
             <ul>
                 <li><b>Encrypted in your browser.</b> The private message is compressed and encrypted with AES-GCM
                     (256-bit key derived from your password with PBKDF2-SHA-256, 600,000 iterations, the workspace as
-                    salt) before it leaves the browser. The server never receives the message or the password.</li>
+                    salt) before it leaves the browser. The server never receives the message or the password. In
+                    <a href="#public">public mode</a> the key comes from a public constant instead, so the server and
+                    anyone with the extension can read the message.</li>
                 <li><b>What the server receives:</b> the encrypted message, the workspace, a password verifier
                     (PBKDF2-SHA-256, 600,000 iterations, salted with the workspace; it is not the encryption key and is as
                     slow to guess as it), the owner signature if set, and the conversation details used to write the phrase:
                     topic, style, language and the message history. The <b>history is sent as plain text</b>: it holds
                     the caption, comment or chat message you answer, and earlier public phrases. Do not put private
-                    text into the history.</li>
+                    text into the history. In public mode no workspace, password verifier or owner signature is sent:
+                    all public mode messages share one default workspace.</li>
                 <li><b>Private messages expire in 30 days.</b> 30 days after encoding, the encrypted message is removed from
                     the server without any trace. Only the public phrase remains available; it no longer decodes, and
                     nobody can restore the private message.</li>
@@ -363,7 +396,7 @@
                     link is never sent to a server, but anybody who gets the link can read your messages. Send it only
                     privately.</li>
                 <li><b>The public phrase is public.</b> Anybody can read it; only people with the workspace, password
-                    and owner signature can read the private message.</li>
+                    and owner signature can read the private message (anyone with the extension, in public mode).</li>
                 <li><b>Stored settings</b> are encrypted in each site's browser storage. The message history is never
                     stored.</li>
                 <li><b>Auto decoding</b> looks up texts you point at only while it is turned on, and only on the
@@ -396,9 +429,15 @@
             <details><summary>My friend does not see the private message</summary>
                 <p>Check that auto decoding is on (the toolbar icon shows <b>ON</b>), and that your friend entered
                     <b>exactly</b> the same workspace, password and owner signature <b>on that site</b>: settings are
-                    kept per site. Reload the page after saving, then hold the pointer over the comment for a moment. Private
+                    kept per site. Reload the page after saving, then hold the pointer over the comment for a moment. For a
+                    <a href="#public">public mode</a> phrase settings do not matter, but it must be posted with its
+                    <code>[secret message 42]</code> ending. Private
                     messages expire in 30 days and are removed without any trace: older phrases remain only as public
                     text.</p></details>
+            <details><summary>What does “[secret message 42]” at the end of a phrase mean?</summary>
+                <p>The phrase was encoded in <a href="#public">public mode</a>, without a password: anyone with the
+                    extension and auto decoding turned on can read the private message. To keep your messages private,
+                    set a password in <i>Settings → Encryption</i>.</p></details>
             <details><summary>Convert into secret message does nothing</summary>
                 <p>Put the cursor in the text box first, and check the hot key at
                     <code>chrome://extensions/shortcuts</code>. After installing or updating the extension, reload the

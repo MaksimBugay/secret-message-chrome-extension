@@ -76,12 +76,14 @@ window.SecretMessageHoverDecoder = (function () {
         else stop();
     }
 
-    /** @returns {{workspaceId: string, password: string, ownerSignature: string}|null} */
+    // Without a password (or a workspace for it) only messages saved without a password can be found: those whose
+    // phrase ends with "[secret message <N>]", which are looked up the same way whatever the settings are.
+    const NO_PASSWORD = Object.freeze({workspaceId: '', password: '', ownerSignature: ''});
+
+    /** @returns {{workspaceId: string, password: string, ownerSignature: string}} */
     function currentCredentials() {
-        const current = credentials();
-        if (!current || !current.workspaceId?.trim() || !current.password) {
-            return null;
-        }
+        const settings = credentials();
+        const current = settings?.password && settings.workspaceId?.trim() ? settings : NO_PASSWORD;
         const key = JSON.stringify([current.workspaceId, current.password, current.ownerSignature]);
         if (key !== credentialsKey) {
             credentialsKey = key;
@@ -300,12 +302,14 @@ window.SecretMessageHoverDecoder = (function () {
 
     async function processPoint({x, y}) {
         const current = currentCredentials();
-        const node = current && textNodeAt(x, y);
+        const node = textNodeAt(x, y);
         if (!node) {
             return;
         }
         for (const candidate of candidatesAt(node)) {
-            for (const phrase of phrasesOf(candidate)) {
+            const phrases = phrasesOf(candidate)
+                .filter((phrase) => current.password || SECRET_MESSAGE_NO_PASSWORD_SUFFIX.test(phrase));
+            for (const phrase of phrases) {
                 const message = await decode(phrase, current);
                 if (message === null) {
                     continue;

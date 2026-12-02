@@ -107,9 +107,9 @@ window.SecretMessageWidget = (function () {
           <input id="smwWorkspace" data-ref="workspace" type="text" maxlength="100" autocomplete="off" placeholder="e.g. our-private-space">
           <button type="button" class="smw-secondary smw-small" data-ref="generateWorkspace" title="Generate a new workspace">Generate</button>
         </div>
-        <label class="smw-label" for="smwPassword">Password</label>
+        <label class="smw-label" for="smwEncryptionSecret">Password</label>
         <div class="smw-row">
-          <input id="smwPassword" data-ref="password" type="password" autocomplete="off" placeholder="••••••••">
+          <input id="smwEncryptionSecret" data-ref="password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="••••••••">
           <button type="button" class="smw-icon-button smw-boxed" data-ref="togglePassword" title="Show password" aria-pressed="false">${ICONS.eye}</button>
           <button type="button" class="smw-icon-button smw-boxed" data-ref="generatePassword" title="Generate a strong password">${ICONS.key}</button>
         </div>
@@ -409,8 +409,10 @@ window.SecretMessageWidget = (function () {
         return password;
     }
 
+    // A text field masked with CSS, not type="password": browsers then neither offer the site's saved logins for it nor
+    // offer to save it. Set through CSSOM, which no page CSP blocks.
     function setPasswordVisible(visible) {
-        ui.password.type = visible ? 'text' : 'password';
+        ui.password.style.setProperty('-webkit-text-security', visible ? 'none' : 'disc');
         ui.togglePassword.setAttribute('aria-pressed', String(visible));
         ui.togglePassword.title = visible ? 'Hide password' : 'Show password';
     }
@@ -547,6 +549,7 @@ window.SecretMessageWidget = (function () {
         settings.publicConversationDetails.history = [];
         await SecretMessageSettingsStore.save(SECRET_MESSAGE_SETTINGS_KEY, settings);
         savedEncryption = encryptionOf(settings.workspaceId, settings.password, settings.ownerSignature);
+        window.SecretMessagePasswordWarning?.refresh();
         status(message);
     }
 
@@ -611,7 +614,8 @@ window.SecretMessageWidget = (function () {
         status('New workspace generated.');
         scheduleAutoSave();
     });
-    ui.togglePassword.addEventListener('click', () => setPasswordVisible(ui.password.type === 'password'));
+    ui.togglePassword.addEventListener('click', () =>
+        setPasswordVisible(ui.togglePassword.getAttribute('aria-pressed') !== 'true'));
     ui.generatePassword.addEventListener('click', () => {
         ui.password.value = generatePassword();
         // Shown so it can be copied and shared with the other side.
@@ -739,10 +743,12 @@ window.SecretMessageWidget = (function () {
             ui.messageInput.focus();
             return;
         }
-        if (!ui.workspace.value.trim() || !ui.password.value) {
+        // Without a password the message is still encoded, but anyone with the extension can read it; the workspace
+        // only matters with a password.
+        if (ui.password.value && !ui.workspace.value.trim()) {
             showPasswordSettings();
-            status('Enter a workspace and password in the settings first.', true);
-            (ui.workspace.value.trim() ? ui.password : ui.workspace).focus();
+            status('Enter a workspace in the settings first.', true);
+            ui.workspace.focus();
             return;
         }
         const input = ui.messageInput.value;
@@ -773,6 +779,7 @@ window.SecretMessageWidget = (function () {
 
     countInput();
     renderHistory();
+    setPasswordVisible(false);
 
     window.SecretMessageHoverDecoder?.setCredentials(() => (busy ? null : {
         workspaceId: ui.workspace.value, password: ui.password.value, ownerSignature: ui.ownerSignature.value
@@ -966,12 +973,11 @@ window.SecretMessageWidget = (function () {
             notify('Secret Message is busy – try again in a moment.', {error: true, near: editor});
             return;
         }
-        const missing = [!ui.workspace.value.trim() && 'workspace', !ui.password.value && 'password'].filter(Boolean);
-        if (missing.length) {
+        if (ui.password.value && !ui.workspace.value.trim()) {
             reveal();
             showPasswordSettings();
-            status(`Enter the ${missing.join(' and ')} first, then convert again.`, true);
-            (ui.workspace.value.trim() ? ui.password : ui.workspace).focus();
+            status('Enter the workspace first, then convert again.', true);
+            ui.workspace.focus();
             return;
         }
         const added = startHistoryWith(context);
@@ -1012,11 +1018,11 @@ window.SecretMessageWidget = (function () {
 
     async function inviteFriend() {
         await ready;
-        if (!ui.workspace.value.trim() || !ui.password.value) {
+        if (!ui.workspace.value.trim()) {
             reveal();
             showPasswordSettings();
-            status('Enter a workspace and password first, then invite your friend again.', true);
-            (ui.workspace.value.trim() ? ui.password : ui.workspace).focus();
+            status('Enter a workspace first, then invite your friend again.', true);
+            ui.workspace.focus();
             return;
         }
         let link;
@@ -1027,7 +1033,8 @@ window.SecretMessageWidget = (function () {
             return;
         }
         if (await copyToClipboard(link)) {
-            notify('Invite link copied – send it to your friend privately: it holds your password.');
+            notify(`Invite link copied – send it to your friend privately: it holds your ${
+                ui.password.value ? 'password' : 'workspace'}.`);
         } else {
             reveal();
             selectTab('tab', 'derivation');
@@ -1040,6 +1047,14 @@ window.SecretMessageWidget = (function () {
         convertFocused,
         // Menu: a join link with the obfuscation settings goes to the clipboard.
         inviteFriend,
+        // The "no password" warning (js/password-warning.js): Settings → Encryption with the password field focused.
+        showPasswordSettings() {
+            ready.then(() => {
+                reveal();
+                showPasswordSettings();
+                ui.password.focus();
+            });
+        },
         // Icon click / hot key / menu: the text selected on the page goes to the history, the topic follows the site.
         show() {
             const selection = selectedText();
@@ -1047,14 +1062,8 @@ window.SecretMessageWidget = (function () {
                 reveal();
                 ui.topic.value = SecretMessageSites.forPage().topic;
                 status(`Topic set to “${ui.topic.value}”.${addSelectionToHistory(selection)}`);
-                // Without a password nothing can be encoded, so open on the Settings tab.
-                if (ui.password.value) {
-                    selectTab('tab', 'derivation');
-                    ui.messageInput.focus();
-                } else {
-                    showPasswordSettings();
-                    ui.password.focus();
-                }
+                selectTab('tab', 'derivation');
+                ui.messageInput.focus();
             });
         }
     });

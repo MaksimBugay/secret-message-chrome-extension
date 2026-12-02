@@ -5,7 +5,8 @@ const INVITE_MENU_ITEM_ID = "inviteFriendMenuItem";
 // Read by js/hover-decoder.js; auto decoding is off until turned on from the menu or with the hot key.
 const AUTO_DECODING_KEY = "autoDecoding";
 
-// Pages with the hover decoder content script; keep in sync with content_scripts in manifest.json.
+// Pages with the hover decoder content script; keep in sync with content_scripts and host_permissions in manifest.json
+// (the latter lets the "no password" warning open the widget without a click on the extension).
 const MESSENGER_PAGES = [
     "https://*.facebook.com/*",
     "https://*.messenger.com/*",
@@ -120,9 +121,12 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 // links to it too.
 const DOCS = {help: chrome.runtime.getURL("docs/help.html"), privacy: "https://secure.fileshare.ovh/privacy/secret-message-privacy.html"};
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender) => {
     if (message?.type === "openDoc" && Object.hasOwn(DOCS, message.page)) {
         chrome.tabs.create({url: DOCS[message.page]});
+    } else if (message?.type === "openPasswordSettings" && sender.tab) {
+        // A click on the warning of js/password-warning.js.
+        openPasswordSettings({...sender.tab, url: sender.tab.url ?? sender.url});
     }
 });
 
@@ -142,6 +146,8 @@ const inWidget = (func) => (tab) => {
 };
 
 const openWidget = inWidget(() => SecretMessageWidget.show());
+// The widget on Settings → Encryption with the password field focused.
+const openPasswordSettings = inWidget(() => SecretMessageWidget.showPasswordSettings());
 // The text in the focused text box becomes the private message and is replaced with the public phrase.
 const convertFocusedText = inWidget(() => SecretMessageWidget.convertFocused());
 // A join link with the obfuscation settings is copied to the clipboard.

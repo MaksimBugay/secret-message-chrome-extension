@@ -8,8 +8,7 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
 - The widget is **movable** (drag the header) and **collapsible** to a small pill; position and state are remembered.
 - Two icon tabs: **Derivation** (wand – the message to encode) and **Settings** (gear). Under the *Obfuscation
   settings* header (save / export / import) Settings has two sub-tabs: **Conversation details** (topic, style,
-  language, message history) and **Encryption** (workspace, password, owner signature). The widget opens on
-  Settings → Encryption while no password is set.
+  language, message history) and **Encryption** (workspace, password, owner signature).
 - **Encode:** select text on the page (a Facebook, VK or LinkedIn post, or chat messages) and open the widget:
   - the selected text is added to the conversation history, without private messages shown by auto decoding;
   - the topic is set to `FB post` (facebook.com), `VK post` (vk.com / vk.ru), `LinkedIn post` (linkedin.com) or `Web chat`
@@ -28,12 +27,12 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
     after the name is encrypted and replaced, so the name (and a mention) stays in front of the public phrase;
   - the text in the box is replaced with the public phrase (undo with `Ctrl+Z`). If the text was changed meanwhile,
     the phrase is copied to the clipboard instead;
-  - without a workspace or password the widget opens on Settings → Encryption with the missing field focused.
+  - with a password but no workspace the widget opens on Settings → Encryption with the workspace focused.
 - **Invite a friend:** the context menu item *Invite a friend (copy join link)* copies a link to
   `https://secure.fileshare.ovh/join-secret-message.html` with the obfuscation settings (without message history) as
   URL-safe base64 JSON in the fragment (`#…`, not sent to the server). The join page (`web/join-secret-message.html`,
   deployed by `deploy-join-secret-message.sh`) saves them as a settings file and opens the extension's store page.
-  Without a workspace or password the widget opens on Settings → Encryption.
+  Without a workspace the widget opens on Settings → Encryption.
 - **Auto decoding** (Facebook, Messenger, VK, Telegram Web, LinkedIn, WhatsApp Web) is **off by default**. Turn it on or off with the
   context menu item *Auto-decode secret messages* or `Ctrl+Shift+L` (`MacCtrl+Shift+L`); the setting applies to all
   tabs and the toolbar icon shows an **ON** badge while it is on. It uses the obfuscation settings saved with the
@@ -44,6 +43,15 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
   person) is tried without that name first (*Convert into secret message* keeps it out of the phrase), then as it is. The public phrase is left untouched and the private message is shown right after it, in italic
   violet, after a magic-eye icon. A text the server reports as not secret is checked only once per credentials;
   failed requests (offline, server error) are retried on the next hover.
+- **Public mode (no password):** anyone with the extension can read the message. With an empty password the message is
+  encrypted with the public constant `NO_PASSWORD` and saved with `passwordHash: null` under the server's default
+  workspace `SECRET_MESSAGE` with `ownerSignature: null`, whatever the settings say; the server appends ` [secret message <N>]`
+  to its public phrase. Phrases with that ending are always fetched the same way, with any settings or none, and
+  without a password auto decoding looks up only such phrases (`js/lib/secret-message.js`). On the supported sites
+  `js/password-warning.js` shows a half-transparent warning in the top right corner while no password is saved for
+  the site; clicking it closes it and opens Settings → Encryption with the password focused (through `background.js`,
+  hence `host_permissions` equal to the content script matches), its × closes it until the page is reloaded. The
+  password field is a text field masked with CSS, so Chrome does not offer the site's saved logins for it.
 - **Private messages expire in 30 days:** the encrypted message is then removed from the server without any trace, so
   only the public phrase remains available (as an ordinary text that no longer decodes).
 - **Daily limits** of the server, per IP address: 20 encoded messages (the widget and *Convert* then say so) and 1000
@@ -68,6 +76,7 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
 | `js/sites/sites.js` | Site registry: `SecretMessageSites.forPage()` returns the site of the page's domain (or a generic one) |
 | `js/sites/facebook.js`, `vk.js`, `telegram.js`, `linkedin.js`, `whatsapp.js` | Site-specific selectors and settings (topic, posts / comments / chat messages, reply box labels); add a site by registering it in a new file and listing it in `manifest.json` and `background.js` |
 | `js/hover-decoder.js` | Content script for Facebook / VK / Telegram / LinkedIn / WhatsApp: auto decoding – shows the private message after the phrase under the mouse pointer |
+| `js/password-warning.js` | Content script for the same sites: the public mode warning while no password is saved for the site |
 | `js/lib/secret-message.js` | Encode / decode (copy of the site's script) |
 | `js/lib/security-utils.js` | AES-GCM / PBKDF2 / SHA-256 helpers (copy of the site's script) |
 | `js/lib/secret-message-settings.js` | Encrypted settings store in the page site's IndexedDB (copy of the site's script) |
