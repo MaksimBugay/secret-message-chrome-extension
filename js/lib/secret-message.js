@@ -214,6 +214,31 @@ function normalizePublicConversationDetails(details) {
         history: [...history], prohibitedMessages: [...prohibitedMessages], locale};
 }
 
+// Appended to the history before a failed save is repeated, in each conversation language of the widget (and uk).
+const ORIGINALITY_HINTS = {
+    en: 'Aim for more originality, creativity, and intellectual depth. Avoid obvious, generic, or predictable phrases',
+    es: 'Busca más originalidad, creatividad y profundidad intelectual. Evita frases obvias, genéricas o predecibles',
+    fr: 'Visez davantage d’originalité, de créativité et de profondeur intellectuelle. Évitez les phrases évidentes, génériques ou prévisibles',
+    de: 'Strebe nach mehr Originalität, Kreativität und intellektueller Tiefe. Vermeide offensichtliche, generische oder vorhersehbare Phrasen',
+    pt: 'Busque mais originalidade, criatividade e profundidade intelectual. Evite frases óbvias, genéricas ou previsíveis',
+    ru: 'Стремись к большей оригинальности, креативности и интеллектуальной глубине. Избегай очевидных, шаблонных или предсказуемых фраз',
+    uk: 'Прагни більшої оригінальності, креативності та інтелектуальної глибини. Уникай очевидних, шаблонних або передбачуваних фраз',
+    zh: '追求更多的原创性、创造力和思想深度。避免显而易见、泛泛而谈或可预测的表达',
+    ja: 'より高い独創性、創造性、知的な深みを目指してください。ありきたりで一般的な、予測可能な表現は避けてください',
+    ar: 'اسعَ إلى مزيد من الأصالة والإبداع والعمق الفكري. تجنّب العبارات البديهية أو العامة أو المتوقعة',
+    hi: 'अधिक मौलिकता, रचनात्मकता और बौद्धिक गहराई का लक्ष्य रखें। स्पष्ट, सामान्य या अनुमानित वाक्यांशों से बचें'
+};
+
+// The history with the hint in the context's language last, dropping the oldest messages to stay within 1500 characters.
+function historyWithOriginalityHint(context) {
+    const hint = ORIGINALITY_HINTS[new Intl.Locale(context.locale).language] ?? ORIGINALITY_HINTS.en;
+    if (context.history.at(-1) === hint) return context.history;
+    const history = [...context.history, hint];
+    let total = history.reduce((length, message) => length + message.length, 0);
+    while (total > 1500) total -= history.shift().length;
+    return history;
+}
+
 function validateSecretMessageIdentifiers(workspaceId, ownerSignature) {
     if (typeof workspaceId === 'string' && workspaceId.length > 100) {
         throw new Error('Workspace ID must be at most 100 characters');
@@ -237,25 +262,26 @@ function validateSecretMessageIdentifiers(workspaceId, ownerSignature) {
  */
 async function textToSecreteMessagePublicPhrase(input, pwd, workspaceId, ownerSignature = null, publicConversationDetails = null) {
     validateSecretMessageIdentifiers(workspaceId, ownerSignature);
-    const context = publicConversationDetails === null ? null : normalizePublicConversationDetails(publicConversationDetails);
+    let context = publicConversationDetails === null ? null : normalizePublicConversationDetails(publicConversationDetails);
     const messageBytes = await textIntoSecretMessageBytes(input, pwd, workspaceId);
     if (messageBytes.byteLength > 32 * 1024) {
         throw new Error('Encrypted secret message exceeds the 32 KiB API limit');
     }
     const passwordHash = await secretMessagePasswordVerifier(pwd, workspaceId);
     const url = PushcaClient.clusterBaseUrl.replace(/\/$/, '') + '/pushca/secret-message/save';
-    const options = {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            message: byteArrayToBase64(messageBytes), workspaceId, passwordHash, ownerSignature,
-            ...(context === null ? {} : {publicConversationDetails: context})
-        })
-    };
+    const message = byteArrayToBase64(messageBytes);
     let response;
-    // One initial request plus at most three retries, only for phrase collisions.
+    // One initial request plus at most three retries. A network failure (fetch rejects, or the gateway answers
+    // 502/503/504) and the daily limit (429) are not retried; any other error is, asking for a more original phrase.
     for (let retry = 0; retry <= 3; retry++) {
-        response = await fetch(url, options);
+        response = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                message, workspaceId, passwordHash, ownerSignature,
+                ...(context === null ? {} : {publicConversationDetails: context})
+            })
+        });
         if (response.ok) break;
         let errorBody;
         let emptyBody = false;
@@ -271,12 +297,14 @@ async function textToSecreteMessagePublicPhrase(input, pwd, workspaceId, ownerSi
         // The backend documents this collision but may return an empty 409 body.
         const collision = response.status === 409 &&
             (emptyBody || errorBody?.description === 'Public phrase is already used');
-        if (!collision || retry === 3) {
+        if ([429, 502, 503, 504].includes(response.status) || retry === 3) {
             const description = collision ? 'Public phrase is already used' :
                 errorBody?.description || errorBody?.detail || errorBody?.message;
             const detail = typeof description === 'string' ? `: ${description.slice(0, 300)}` : '';
             throw new Error(`Failed to save secret message (HTTP ${response.status})${detail}`);
         }
+        context ??= normalizePublicConversationDetails({});
+        context = {...context, history: historyWithOriginalityHint(context)};
     }
     const result = await response.json();
     if (!result || typeof result.publicPhrase !== 'string' || !result.publicPhrase.trim()) {

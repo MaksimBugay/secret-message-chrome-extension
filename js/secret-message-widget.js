@@ -241,7 +241,7 @@ window.SecretMessageWidget = (function () {
         saveState();
     }
 
-    // Hover decoding (only on Facebook, VK, Telegram and LinkedIn) is paused while the widget is shown, expanded or collapsed.
+    // Hover decoding (only on Facebook, VK, Telegram, LinkedIn and WhatsApp) is paused while the widget is shown, expanded or collapsed.
     function setShown(shown) {
         host.style.display = shown ? 'block' : 'none';
         if (shown) clampPosition();

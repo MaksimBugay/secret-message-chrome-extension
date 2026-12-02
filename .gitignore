@@ -1,3 +1,5 @@
 /.playwright-mcp/
 /artifacts/
 /*.zip
+/resources/video/source/
+/resources/video/spy-cut/

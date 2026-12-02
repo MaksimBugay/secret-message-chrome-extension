@@ -14,11 +14,12 @@ const MESSENGER_PAGES = [
     "https://vk.ru/*",
     "https://*.vk.ru/*",
     "https://web.telegram.org/*",
-    "https://*.linkedin.com/*"
+    "https://*.linkedin.com/*",
+    "https://web.whatsapp.com/*"
 ];
 
-// Encode / decode, settings storage and the site-specific code (js/sites/); the Facebook / VK / Telegram / LinkedIn content scripts in
-// manifest.json load them too.
+// Encode / decode, settings storage and the site-specific code (js/sites/); the Facebook / VK / Telegram / LinkedIn / WhatsApp content
+// scripts in manifest.json load them too.
 const CORE_SCRIPTS = [
     "js/lib/secret-message-env.js",
     "js/lib/jszip.min.js",
@@ -29,7 +30,8 @@ const CORE_SCRIPTS = [
     "js/sites/facebook.js",
     "js/sites/vk.js",
     "js/sites/telegram.js",
-    "js/sites/linkedin.js"
+    "js/sites/linkedin.js",
+    "js/sites/whatsapp.js"
 ];
 
 // The widget, injected on icon click / hot key / menu click (activeTab grants access to the current page).

@@ -16,7 +16,7 @@ window.SecretMessageSites = (function () {
      * @property {string} [author] The commenter's name in a comment; else the first link with text.
      * @property {(comment: Element) => string} [authorName] The commenter's name, where no selector gives it alone.
      * @property {RegExp} [replyLabel] Label of a reply box opened inside the thread of the answered comment.
-     * Chats (Telegram Web), as selectors:
+     * Chats (Telegram Web, WhatsApp Web), as selectors:
      * @property {string} [message] A message of the open chat.
      * @property {string} [meta] What a message holds besides its text: time, reactions, quoted reply.
      */

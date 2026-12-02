@@ -21,7 +21,7 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
   - the message history is cleared and starts with what the reply answers (cut to the history limit): the caption
     of the commented post, followed by the answered comment when replying to one (Facebook, VK, LinkedIn; a reply
     starting with the commenter's name or, on Facebook, a box labelled "Reply to …"; the caption's tail is cut so the
-    comment fits), or the last message of the open chat (Telegram Web);
+    comment fits), or the last message of the open chat (Telegram Web, WhatsApp Web);
   - the message is encoded with the widget's current obfuscation settings and history, without opening the widget;
     a small note above the text box shows the progress;
   - a reply starting with the answered commenter's name (VK's `Anna, `, a Facebook or LinkedIn mention) keeps it: only the text
@@ -34,7 +34,7 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
   URL-safe base64 JSON in the fragment (`#…`, not sent to the server). The join page (`web/join-secret-message.html`,
   deployed by `deploy-join-secret-message.sh`) saves them as a settings file and opens the extension's store page.
   Without a workspace or password the widget opens on Settings → Encryption.
-- **Auto decoding** (Facebook, Messenger, VK, Telegram Web, LinkedIn) is **off by default**. Turn it on or off with the
+- **Auto decoding** (Facebook, Messenger, VK, Telegram Web, LinkedIn, WhatsApp Web) is **off by default**. Turn it on or off with the
   context menu item *Auto-decode secret messages* or `Ctrl+Shift+L` (`MacCtrl+Shift+L`); the setting applies to all
   tabs and the toolbar icon shows an **ON** badge while it is on. It uses the obfuscation settings saved with the
   widget's *Save* button and is paused while the widget is shown (expanded or collapsed).
@@ -61,13 +61,13 @@ Secret message Chrome extension (Manifest V3) – an on-page widget for
 ## Files
 | File | Purpose |
 |------|---------|
-| `manifest.json` | MV3 manifest, `_execute_action` hot key, `activeTab`, content scripts for Facebook / VK / Telegram / LinkedIn |
+| `manifest.json` | MV3 manifest, `_execute_action` hot key, `activeTab`, content scripts for Facebook / VK / Telegram / LinkedIn / WhatsApp |
 | `background.js` | Icon / hot key / menu handlers, one-time script injection, auto decoding on / off |
 | `js/secret-message-widget.js`, `css/secret-message-widget.css` | The widget (shadow DOM) |
 | `js/conversation-context.js` | What a reply answers (post caption, comment, last chat message) for *Convert into secret message* |
 | `js/sites/sites.js` | Site registry: `SecretMessageSites.forPage()` returns the site of the page's domain (or a generic one) |
-| `js/sites/facebook.js`, `vk.js`, `telegram.js`, `linkedin.js` | Site-specific selectors and settings (topic, posts / comments / chat messages, reply box labels); add a site by registering it in a new file and listing it in `manifest.json` and `background.js` |
-| `js/hover-decoder.js` | Content script for Facebook / VK / Telegram / LinkedIn: auto decoding – shows the private message after the phrase under the mouse pointer |
+| `js/sites/facebook.js`, `vk.js`, `telegram.js`, `linkedin.js`, `whatsapp.js` | Site-specific selectors and settings (topic, posts / comments / chat messages, reply box labels); add a site by registering it in a new file and listing it in `manifest.json` and `background.js` |
+| `js/hover-decoder.js` | Content script for Facebook / VK / Telegram / LinkedIn / WhatsApp: auto decoding – shows the private message after the phrase under the mouse pointer |
 | `js/lib/secret-message.js` | Encode / decode (copy of the site's script) |
 | `js/lib/security-utils.js` | AES-GCM / PBKDF2 / SHA-256 helpers (copy of the site's script) |
 | `js/lib/secret-message-settings.js` | Encrypted settings store in the page site's IndexedDB (copy of the site's script) |

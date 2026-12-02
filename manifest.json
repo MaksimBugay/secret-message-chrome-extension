@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_appName__",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "__MSG_shortDesc__",
   "author": "Maksim Bugai",
   "homepage_url": "https://secure.fileshare.ovh/secret-message.html",
@@ -26,7 +26,8 @@
         "https://vk.ru/*",
         "https://*.vk.ru/*",
         "https://web.telegram.org/*",
-        "https://*.linkedin.com/*"
+        "https://*.linkedin.com/*",
+        "https://web.whatsapp.com/*"
       ],
       "js": [
         "js/lib/secret-message-env.js",
@@ -39,6 +40,7 @@
         "js/sites/vk.js",
         "js/sites/telegram.js",
         "js/sites/linkedin.js",
+        "js/sites/whatsapp.js",
         "js/hover-decoder.js"
       ],
       "run_at": "document_idle"
